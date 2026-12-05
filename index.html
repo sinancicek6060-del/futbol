@@ -1,1 +1,510 @@
-https://claude.ai/artifact/B6CK1RP8S8Sbeox7HRnuCj
+
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Canlı Futbol Analiz</title>
+<style>
+:root{--bg:#eef1f5;--card:#fff;--ink:#1b2430;--mute:#6b7785;--line:#e3e7ed;--blue:#1e88e5;--grass:#1e88e5;--amber:#e8a317;--home:#1e88e5;--away:#d93636;--draw:#9aa4ad;--red:#d93636;--navy1:#0d1b33;--navy2:#1a3260}
+@media (prefers-color-scheme:dark){:root{--bg:#0b1220;--card:#151e30;--ink:#e8edf5;--mute:#93a0b3;--line:#25324a;--blue:#2b8ae6;--grass:#4aa3ff;--home:#3d97f5;--away:#f05a5a;--draw:#6b7a90;--red:#ff7a7a}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;padding:0 14px 40px}
+h1{font-size:22px;margin:18px 0 4px}
+.sub{color:var(--mute);font-size:13px;margin:6px 0 0}
+.bar{display:flex;gap:8px;margin-bottom:8px}
+input,select{flex:1;min-width:0;padding:10px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink);font:inherit}
+button{padding:10px 14px;border:0;border-radius:8px;background:var(--blue);color:#fff;font:inherit;font-weight:600}
+.ghost{background:transparent;color:var(--grass);border:1px solid var(--grass)}
+.tabs{display:flex;gap:6px;margin:12px 0}
+.tabs button{flex:1;padding:9px 2px;font-size:14px;background:var(--card);color:var(--mute);border:1px solid var(--line);border-radius:999px}
+.tabs button.on{background:var(--blue);color:#fff;border-color:var(--blue)}
+.league{color:var(--mute);font-size:13px;margin:16px 0 6px}
+.m{display:grid;grid-template-columns:1fr auto 1fr;gap:8px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:8px;width:100%;color:var(--ink);text-align:center;font:inherit;font-weight:normal}
+.m .t{font-size:15px}.m .t:first-child{text-align:right}.m .t:last-child{text-align:left}
+.sc{font-size:20px;font-weight:700;padding:0 10px;border-left:1px solid var(--line);border-right:1px solid var(--line)}
+.min{display:block;font-size:12px;color:var(--away);font-weight:600}
+.hd{display:grid;grid-template-columns:1fr auto 1fr;gap:8px;align-items:center;text-align:center;background:linear-gradient(135deg,var(--navy1),var(--navy2));color:#fff;border-radius:14px;padding:16px 8px;margin:12px 0}
+.hd .tm{font-weight:700;font-size:15px}
+.hd .big{font-size:34px;font-weight:800;line-height:1.1;margin-top:6px}
+.hd .pill{display:inline-block;background:#e53935;color:#fff;border-radius:999px;padding:2px 12px;font-size:13px;font-weight:700}
+.star{background:transparent;color:var(--amber);border:1px solid var(--line);padding:2px 8px;font-weight:400;font-size:18px;border-radius:8px}
+.hd .star{border-color:rgba(255,255,255,.35);display:block;margin:0 auto 6px}
+.row{margin:14px 0}
+.row .lab{display:flex;justify-content:space-between;align-items:center;font-size:14px;gap:6px}
+.track{display:flex;height:10px;border-radius:5px;overflow:hidden;background:var(--line);margin-top:6px}
+.track i{display:block;height:100%}
+.pv{min-width:2.4em;padding:2px 8px;border-radius:7px;font-weight:700;text-align:center}
+.ph{background:var(--home);color:#fff}.pa{background:var(--away);color:#fff}
+.box{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin:12px 0}
+.msg{color:var(--mute);padding:14px 0}
+.err{color:var(--red);padding:10px 0}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{padding:6px 4px;border-bottom:1px solid var(--line);text-align:center}
+td:nth-child(2),th:nth-child(2){text-align:left}
+.best{font-weight:700;color:var(--home)}
+.ev{padding:4px 0;font-size:15px}
+.tools{display:flex;gap:8px;margin:12px 0}
+.tools button{flex:1}
+</style>
+</head>
+<body>
+<h1>Canlı Futbol Analiz</h1>
+<p class="sub">Üç veri kaynağı: API-Football (canlı detay), Sportmonks (ücretsiz plan: Danimarka ve İskoçya ligleri) ve football-data.org (puan durumu). <span id="quota"></span></p>
+
+<div class="bar"><input id="afk" type="password" placeholder="API-Football anahtarı" autocomplete="off"></div>
+<div class="bar"><input id="smk" type="password" placeholder="Sportmonks anahtarı" autocomplete="off"></div>
+<div class="bar"><input id="fdk" type="password" placeholder="football-data.org anahtarı" autocomplete="off"><button id="save">Kaydet</button></div>
+
+<div class="tabs">
+  <button data-tab="live">Canlı</button>
+  <button data-tab="sm">Sportmonks</button>
+  <button data-tab="today">Bugün</button>
+  <button data-tab="table">Puan</button>
+</div>
+
+<div id="view"></div>
+
+<script>
+// ====== API ANAHTARLARINI TIRNAKLARIN İÇİNE YAPIŞTIR ======
+const API_FOOTBALL_KEY = '';
+const FOOTBALL_DATA_KEY = '';
+const SPORTMONKS_KEY = '';
+// ==========================================================
+
+const $ = s => document.querySelector(s);
+const view = $('#view');
+const store = {
+  get(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
+  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+};
+let afKey = API_FOOTBALL_KEY || store.get('af_key', ''), fdKey = FOOTBALL_DATA_KEY || store.get('fd_key', ''), smKey = SPORTMONKS_KEY || store.get('sm_key', '');
+let favs = store.get('favs', []);
+let tab = 'live';
+$('#afk').value = afKey; $('#fdk').value = fdKey; $('#smk').value = smKey;
+if (SPORTMONKS_KEY) $('#smk').parentElement.style.display = 'none';
+if (API_FOOTBALL_KEY) $('#afk').parentElement.style.display = 'none';
+if (FOOTBALL_DATA_KEY) {
+  $('#fdk').style.display = 'none';
+  if (API_FOOTBALL_KEY) $('#fdk').parentElement.style.display = 'none';
+}
+
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const isFav = n => favs.includes(n);
+
+$('#save').onclick = () => {
+  afKey = $('#afk').value.trim(); fdKey = $('#fdk').value.trim(); smKey = $('#smk').value.trim();
+  store.set('af_key', afKey); store.set('fd_key', fdKey); store.set('sm_key', smKey);
+  setTab(tab);
+};
+
+document.addEventListener('click', e => {
+  const t = e.target.closest('[data-tab]');
+  if (t) { setTab(t.dataset.tab); return; }
+  const b = e.target.closest('[data-fav]');
+  if (b) {
+    const n = b.dataset.fav;
+    favs = isFav(n) ? favs.filter(x => x !== n) : favs.concat(n);
+    store.set('favs', favs);
+    b.textContent = (isFav(n) ? '★' : '☆') + (b.classList.contains('sm') ? '' : ' ' + n);
+  }
+});
+
+async function afApi(path) {
+  if (!afKey) throw new Error('API-Football anahtarı gerekli.');
+  const r = await fetch('https://v3.football.api-sports.io' + path, { headers: { 'x-apisports-key': afKey } });
+  const rem = r.headers.get('x-ratelimit-requests-remaining');
+  if (rem) $('#quota').textContent = 'Kalan istek: ' + rem;
+  const j = await r.json();
+  const er = j.errors;
+  if (er && (Array.isArray(er) ? er.length : Object.keys(er).length)) throw new Error(Object.values(er).join(', '));
+  return j.response;
+}
+
+async function fdApi(path) {
+  if (!fdKey) throw new Error('football-data.org anahtarı gerekli.');
+  let r;
+  try { r = await fetch('https://api.football-data.org/v4' + path, { headers: { 'X-Auth-Token': fdKey } }); }
+  catch (e) { throw new Error('football-data.org tarayıcıdan erişime izin vermiyor (CORS) ya da bağlantı yok. Bu sekme çalışmayabilir.'); }
+  const j = await r.json();
+  if (!r.ok) throw new Error(j.message || ('Hata ' + r.status));
+  return j;
+}
+
+function setTab(t) {
+  tab = t;
+  document.querySelectorAll('.tabs button').forEach(b => b.classList.toggle('on', b.dataset.tab === t));
+  ({ live: loadLive, sm: loadSm, today: loadToday, table: loadTable })[t]();
+}
+
+const fail = (e, back) => { view.innerHTML = (back ? '<button class="ghost" onclick="setTab(tab)">← Geri</button>' : '') + `<p class="err">Hata: ${esc(e.message)}</p>`; };
+
+/* ---------- Canlı (API-Football) ---------- */
+function card(f) {
+  return `<button class="m" onclick="${f.src === 'sm' ? 'openSm' : 'openMatch'}(${f.fixture.id})">
+    <span class="t">${esc(f.teams.home.name)}</span>
+    <span class="sc">${f.goals.home ?? 0} - ${f.goals.away ?? 0}<span class="min">${f.fixture.status.elapsed ?? ''}’</span></span>
+    <span class="t">${esc(f.teams.away.name)}</span></button>`;
+}
+
+async function loadLive() {
+  view.innerHTML = '<p class="msg">Canlı maçlar yükleniyor…</p>';
+  try {
+    const list = await afApi('/fixtures?live=all');
+    if (!list.length) { view.innerHTML = '<p class="msg">Şu an canlı maç yok.</p>'; return; }
+    const favList = list.filter(f => isFav(f.teams.home.name) || isFav(f.teams.away.name));
+    let h = '<button class="ghost" onclick="loadLive()">Yenile</button>';
+    if (favList.length) h += '<div class="league">★ Favori takımların maçları</div>' + favList.map(card).join('');
+    const by = {};
+    list.forEach(f => (by[f.league.country + ' · ' + f.league.name] ||= []).push(f));
+    for (const [lg, fs] of Object.entries(by)) h += `<div class="league">${esc(lg)}</div>` + fs.map(card).join('');
+    view.innerHTML = h;
+  } catch (e) { fail(e); }
+}
+
+const num = v => parseFloat(String(v ?? 0).replace('%', '')) || 0;
+const stat = (s, n) => num((s.statistics.find(x => x.type === n) || {}).value);
+
+function bar(label, a, b, pct, dec) {
+  const tot = a + b, pa = tot ? (pct ? a : a / tot * 100) : 50;
+  const fmt = v => dec ? v.toFixed(2) : (pct ? v + '%' : v);
+  return `<div class="row"><div class="lab"><span class="pv ${a > b ? 'ph' : ''}">${fmt(a)}</span><span>${label}</span><span class="pv ${b > a ? 'pa' : ''}">${fmt(b)}</span></div>
+  <div class="track">${tot || pct ? `<i style="width:${pa}%;background:var(--home)"></i><i style="width:${100 - pa}%;background:var(--away)"></i>` : ''}</div></div>`;
+}
+const pressure = s => stat(s, 'Shots on Goal') * 3 + stat(s, 'Total Shots') + stat(s, 'Corner Kicks') * 0.7 + stat(s, 'Ball Possession') * 0.05;
+
+function poisGE(n, l) {
+  if (n <= 0) return 1;
+  let s = 0, t = Math.exp(-l);
+  for (let i = 0; i < n; i++) { s += t; t *= l / (i + 1); }
+  return Math.max(0, 1 - s);
+}
+function teamXg(s) {
+  const x = stat(s, 'expected_goals');
+  if (x > 0) return x;
+  const sot = stat(s, 'Shots on Goal'), tot = stat(s, 'Total Shots');
+  return sot * 0.3 + Math.max(0, tot - sot) * 0.05;
+}
+function pmf(l, n) { const a = [Math.exp(-l)]; for (let i = 1; i <= n; i++) a.push(a[i - 1] * l / i); return a; }
+function goalProbs(f, pred, hs) {
+  const el = Math.max(f.fixture.status.elapsed || 0, 1);
+  const gh = f.goals.home ?? 0, ga = f.goals.away ?? 0, G = gh + ga, D = gh - ga;
+  const st = f.statistics || [], ev = f.events || [];
+  const sh = st.find(s => s.team.id === f.teams.home.id), sa = st.find(s => s.team.id === f.teams.away.id);
+  const reds = id => ev.filter(e => e.type === 'Card' && /Red|Second Yellow/i.test(e.detail) && e.team.id === id).length;
+  const rh = reds(f.teams.home.id), ra = reds(f.teams.away.id);
+  let ph = 1.35, pa = 1.35;
+  try {
+    const T = pred.teams;
+    const v = [T.home.league.goals.for.average.total, T.home.league.goals.against.average.total, T.away.league.goals.for.average.total, T.away.league.goals.against.average.total].map(parseFloat);
+    if (v.every(x => !isNaN(x))) { ph = Math.min(3, Math.max(0.5, (v[0] + v[3]) / 2)); pa = Math.min(3, Math.max(0.5, (v[2] + v[1]) / 2)); }
+  } catch (e) {}
+  if (hs && hs.n >= 3) { const k = 0.35 * Math.min(1, hs.n / 10); ph = (1 - k) * ph + k * hs.avgH; pa = (1 - k) * pa + k * hs.avgA; }
+  const rem = Math.max(1, 94 - el), w = el / (el + 30);
+  const base = (s, p) => w * (s ? teamXg(s) / el : p / 90) + (1 - w) * (p / 90);
+  let rateH = base(sh, ph), rateA = base(sa, pa);
+  rateH *= Math.pow(0.8, rh) * Math.pow(1.25, ra);
+  rateA *= Math.pow(0.8, ra) * Math.pow(1.25, rh);
+  const sf = d => d < 0 ? 1 + 0.08 * Math.min(2, -d) : 1 - 0.05 * Math.min(2, d);
+  rateH *= sf(D); rateA *= sf(-D);
+  const lh = rateH * rem, la = rateA * rem;
+  const over = line => poisGE(Math.floor(line) + 1 - G, lh + la);
+  const pH = 1 - Math.exp(-lh), pA = 1 - Math.exp(-la);
+  const btts = gh > 0 && ga > 0 ? 1 : gh > 0 ? pA : ga > 0 ? pH : pH * pA;
+  const A = pmf(lh, 10), B = pmf(la, 10);
+  let pw = 0, pd = 0, pl = 0;
+  for (let i = 0; i <= 10; i++) for (let j = 0; j <= 10; j++) {
+    const q = A[i] * B[j], d = D + i - j;
+    if (d > 0) pw += q; else if (d === 0) pd += q; else pl += q;
+  }
+  const tot = pw + pd + pl; pw /= tot; pd /= tot; pl /= tot;
+  const has = !!(sh && sa);
+  const ch = has ? stat(sh, 'Corner Kicks') + stat(sa, 'Corner Kicks') : 0;
+  const lc = (w * (has ? ch / el : 10 / 90) + (1 - w) * (10 / 90)) * rem;
+  const cc = has ? stat(sh, 'Yellow Cards') + stat(sa, 'Yellow Cards') + stat(sh, 'Red Cards') + stat(sa, 'Red Cards') : rh + ra;
+  const lcd = (w * (has ? cc / el : 3.8 / 90) + (1 - w) * (3.8 / 90)) * rem;
+  return { lh, la, rh, ra, o05: over(0.5), o15: over(1.5), o25: over(2.5), btts, pw, pd, pl, ch, lc, cc, lcd,
+    k: [8.5, 9.5, 10.5].map(l => [l, poisGE(Math.floor(l) + 1 - ch, lc)]),
+    c: [3.5, 4.5].map(l => [l, poisGE(Math.floor(l) + 1 - cc, lcd)]) };
+}
+function probRow(label, a, b, la, lb) {
+  const pa = Math.round(a * 100), pb = 100 - pa;
+  return `<div class="row"><div class="lab"><span>${la} <b>%${pa}</b></span><span>${label}</span><span>${lb} <b>%${pb}</b></span></div>
+  <div class="track"><i style="width:${pa}%;background:var(--home)"></i><i style="width:${pb}%;background:var(--away)"></i></div></div>`;
+}
+
+function h2hStats(list, f) {
+  const hid = f.teams.home.id;
+  const done = (list || []).filter(m => ['FT', 'AET', 'PEN'].includes(m.fixture.status.short) && m.fixture.id !== f.fixture.id && m.goals.home != null && m.goals.away != null)
+    .sort((a, b) => new Date(b.fixture.date) - new Date(a.fixture.date)).slice(0, 10);
+  if (!done.length) return null;
+  let hw = 0, d = 0, aw = 0, gH = 0, gA = 0, bt = 0, o15 = 0, o25 = 0;
+  done.forEach(m => {
+    const sw = m.teams.home.id !== hid, x = sw ? m.goals.away : m.goals.home, y = sw ? m.goals.home : m.goals.away;
+    gH += x; gA += y; if (x > y) hw++; else if (x === y) d++; else aw++;
+    if (x > 0 && y > 0) bt++; if (x + y >= 2) o15++; if (x + y >= 3) o25++;
+  });
+  const n = done.length;
+  return { n, hw, d, aw, avgH: gH / n, avgA: gA / n, avgT: (gH + gA) / n, btts: bt / n, o15: o15 / n, o25: o25 / n, rows: done };
+}
+
+async function openMatch(id) {
+  view.innerHTML = '<p class="msg">Analiz hazırlanıyor…</p>';
+  try {
+    const [fxr, prr] = await Promise.all([afApi('/fixtures?id=' + id), afApi('/predictions?fixture=' + id).catch(() => [])]);
+    const f = fxr[0], pred = prr[0] || null;
+    let h2h = (pred && Array.isArray(pred.h2h)) ? pred.h2h : [];
+    if (h2h.length < 10) {
+      try {
+        const x = await afApi(`/fixtures/headtohead?h2h=${f.teams.home.id}-${f.teams.away.id}&last=10`);
+        if (x.length > h2h.length) h2h = x;
+      } catch (e) {}
+    }
+    const hs = h2hStats(h2h, f);
+    renderDetail(f, pred, hs, id, true);
+  } catch (e) { fail(e, true); }
+}
+
+function renderDetail(f, pred, hs, id, tools) {
+    const hn = f.teams.home.name, an = f.teams.away.name;
+    const gh = f.goals.home ?? 0, ga = f.goals.away ?? 0, el = f.fixture.status.elapsed || 0;
+    let h = `<button class="ghost" onclick="setTab(tab)">← Maçlar</button>
+      <div class="hd"><div class="tm"><button class="star sm" data-fav="${esc(hn)}">${isFav(hn) ? '★' : '☆'}</button>${esc(hn)}</div>
+      <div><span class="pill">${el}’</span><div class="big">${gh} - ${ga}</div></div>
+      <div class="tm"><button class="star sm" data-fav="${esc(an)}">${isFav(an) ? '★' : '☆'}</button>${esc(an)}</div></div>`;
+
+    const st = f.statistics || [];
+    if (st.length >= 2) {
+      const A = st.find(z => z.team.id === f.teams.home.id) || st[0], B = st.find(z => z.team.id === f.teams.away.id) || st[1];
+      const R = [['Topa sahip olma', 'Ball Possession', 1], ['Gol beklentisi (xG)', 'expected_goals', 2], ['Toplam şut', 'Total Shots'], ['İsabetli şut', 'Shots on Goal'], ['İsabetsiz şut', 'Shots off Goal'], ['Engellenen şut', 'Blocked Shots'], ['Korner', 'Corner Kicks'], ['Ofsayt', 'Offsides'], ['Faul', 'Fouls'], ['Sarı kart', 'Yellow Cards'], ['Kırmızı kart', 'Red Cards']];
+      h += '<div class="box">' + R.map(([l, k, m]) => {
+        const x = stat(A, k), y = stat(B, k);
+        if (m === 2 && !x && !y) return '';
+        return bar(l, x, y, m === 1, m === 2);
+      }).join('') + '</div>';
+      const pa = pressure(A), pb = pressure(B);
+      const lead = pa > pb * 1.3 ? hn : pb > pa * 1.3 ? an : null;
+      let t = lead ? `<b>${esc(lead)}</b> baskı kuruyor (baskı puanı: ${pa.toFixed(1)} - ${pb.toFixed(1)}).` : `Baskı dengeli (baskı puanı: ${pa.toFixed(1)} - ${pb.toFixed(1)}).`;
+      t += ` Gol temposu 90 dakikada yaklaşık ${((gh + ga) / (el || 1) * 90).toFixed(1)} gol.`;
+      if (lead && ((lead === hn && gh < ga) || (lead === an && ga < gh))) t += ' Baskı kuran takım geride; skor değişebilir.';
+      h += `<div class="box"><b>Maç yorumu</b><p>${t}</p></div>`;
+    } else h += '<p class="msg">Bu maç için istatistik henüz yok.</p>';
+
+    if (['1H', 'HT', '2H'].includes(f.fixture.status.short)) {
+      const p = goalProbs(f, pred, hs); window.lastModel = p;
+      const x1 = Math.round(p.pw * 100), x2 = Math.round(p.pl * 100), xd = 100 - x1 - x2;
+      h += '<div class="box"><b>Gol ihtimalleri</b>' +
+        probRow('0.5 gol', p.o05, 1 - p.o05, 'Üst', 'Alt') +
+        probRow('1.5 gol', p.o15, 1 - p.o15, 'Üst', 'Alt') +
+        probRow('2.5 gol', p.o25, 1 - p.o25, 'Üst', 'Alt') +
+        probRow('Karşılıklı gol', p.btts, 1 - p.btts, 'Var', 'Yok') +
+        `<p class="sub">Kalan sürede beklenen gol: ${esc(hn)} ${p.lh.toFixed(2)}, ${esc(an)} ${p.la.toFixed(2)}. Hesaba katılanlar: skor, süre, şut/xG, takımların sezon gol ortalaması${hs ? ', aralarındaki son ' + hs.n + ' maç' : ''}${p.rh || p.ra ? ', kırmızı kart' : ''} ve skor durumu. Tahmindir, garanti değildir.</p></div>` +
+        `<div class="box"><b>Maç sonucu (canlı)</b><div class="row"><div class="lab"><span>Ev <b>%${x1}</b></span><span>Beraberlik <b>%${xd}</b></span><span>Deplasman <b>%${x2}</b></span></div>
+        <div class="track"><i style="width:${x1}%;background:var(--home)"></i><i style="width:${xd}%;background:var(--draw)"></i><i style="width:${x2}%;background:var(--away)"></i></div></div></div>` +
+        '<div class="box"><b>Korner ve kart ihtimalleri</b>' +
+        p.k.map(([l, o]) => probRow(l + ' korner', o, 1 - o, 'Üst', 'Alt')).join('') +
+        p.c.map(([l, o]) => probRow(l + ' kart', o, 1 - o, 'Üst', 'Alt')).join('') +
+        `<p class="sub">Şu an ${p.ch} korner, ${p.cc} kart. Kalan sürede beklenen: ${p.lc.toFixed(1)} korner, ${p.lcd.toFixed(1)} kart.</p></div>`;
+    }
+
+    if (hs) {
+      const t3 = hs.hw + hs.d + hs.aw, a1 = hs.hw / t3 * 100, c1 = hs.aw / t3 * 100;
+      h += `<div class="box"><b>Aralarındaki son ${hs.n} maç</b>
+        <div class="row"><div class="lab"><span class="pv ph">${hs.hw}</span><span>Beraberlik ${hs.d}</span><span class="pv pa">${hs.aw}</span></div>
+        <div class="track"><i style="width:${a1}%;background:var(--home)"></i><i style="width:${100 - a1 - c1}%;background:var(--draw)"></i><i style="width:${c1}%;background:var(--away)"></i></div></div>
+        <p class="sub">Maç başına ${hs.avgT.toFixed(1)} gol · Karşılıklı gol %${Math.round(hs.btts * 100)} · 1.5 üst %${Math.round(hs.o15 * 100)} · 2.5 üst %${Math.round(hs.o25 * 100)}</p>` +
+        hs.rows.map(m => `<div class="ev">${new Date(m.fixture.date).toLocaleDateString('tr-TR', { day: '2-digit', month: '2-digit', year: '2-digit' })} <span class="sub">${esc(m.teams.home.name)}</span> <b>${m.goals.home}-${m.goals.away}</b> <span class="sub">${esc(m.teams.away.name)}</span></div>`).join('') +
+        '<p class="sub">Bu geçmiş, gol tahmininin başlangıç değerine en fazla %35 ağırlıkla katıldı.</p></div>';
+    }
+
+    const ev = (f.events || []).filter(e => e.type === 'Goal' || e.type === 'Card');
+    if (ev.length) {
+      h += '<div class="box"><b>Goller ve kartlar</b>' + ev.map(e => {
+        const ic = e.type === 'Goal' ? '⚽' : (/Red/.test(e.detail) ? '🟥' : '🟨');
+        return `<div class="ev">${e.time.elapsed}’ ${ic} ${esc(e.player.name)} <span class="sub">(${esc(e.team.name)})</span></div>`;
+      }).join('') + '</div>';
+    }
+
+    if (tools) h += `<div class="tools"><button class="ghost" onclick="loadOdds(${id}, '${f.fixture.status.short}')">Oranlar</button>
+      <button class="ghost" onclick="loadPred(${id})">Tahmin</button></div><div id="extra"></div>`;
+    view.innerHTML = h;
+}
+
+async function loadPred(id) {
+  const x = $('#extra'); x.innerHTML = '<p class="msg">Yükleniyor…</p>';
+  try {
+    const p = ((await afApi('/predictions?fixture=' + id))[0] || {}).predictions;
+    x.innerHTML = p ? `<div class="box"><b>Maç öncesi tahmin</b><p>Ev ${esc(p.percent.home)} · Beraberlik ${esc(p.percent.draw)} · Deplasman ${esc(p.percent.away)}</p><p class="sub">${esc(p.advice || '')}</p></div>` : '<p class="msg">Tahmin yok.</p>';
+  } catch (e) { x.innerHTML = `<p class="err">Hata: ${esc(e.message)}</p>`; }
+}
+
+async function loadOdds(id, status) {
+  const x = $('#extra'); x.innerHTML = '<p class="msg">Oranlar yükleniyor…</p>';
+  try {
+    if (status === 'NS' || status === 'TBD') {
+      const r = (await afApi('/odds?fixture=' + id))[0];
+      const rows = [];
+      ((r && r.bookmakers) || []).forEach(b => {
+        const bet = b.bets.find(z => z.id === 1 || /Match Winner/i.test(z.name));
+        if (!bet) return;
+        const v = k => (bet.values.find(z => z.value === k) || {}).odd;
+        rows.push({ n: b.name, o: [v('Home'), v('Draw'), v('Away')] });
+      });
+      if (!rows.length) { x.innerHTML = '<p class="msg">Bu maç için oran yok.</p>'; return; }
+      const best = [0, 1, 2].map(i => Math.max(...rows.map(r => parseFloat(r.o[i]) || 0)));
+      x.innerHTML = '<div class="box"><b>Maç sonucu oranları</b><table><tr><th></th><th>Site</th><th>1</th><th>X</th><th>2</th></tr>' +
+        rows.slice(0, 8).map(r => `<tr><td></td><td>${esc(r.n)}</td>` + r.o.map((o, i) => `<td class="${parseFloat(o) === best[i] ? 'best' : ''}">${esc(o ?? '-')}</td>`).join('') + '</tr>').join('') +
+        '</table><p class="sub">Kalın: en yüksek oran.</p></div>';
+    } else {
+      const r = (await afApi('/odds/live?fixture=' + id))[0];
+      const bets = (r && r.odds) || [];
+      if (!bets.length) { x.innerHTML = '<p class="msg">Bu maç için canlı oran yok.</p>'; return; }
+      const M = window.lastModel, rows = [];
+      const grp = items => {
+        if (items.some(i => !(parseFloat(i.odd) > 1))) return;
+        const inv = items.map(i => 1 / parseFloat(i.odd)), sum = inv.reduce((u, v) => u + v, 0);
+        items.forEach((i, k) => rows.push({ ...i, mk: inv[k] / sum }));
+      };
+      if (M) {
+        const r1 = bets.find(b => /Fulltime Result|Match Winner/i.test(b.name));
+        if (r1) { const v = k => (r1.values.find(z => z.value === k) || {}).odd; grp([{ l: 'Ev kazanır', m: M.pw, odd: v('Home') }, { l: 'Beraberlik', m: M.pd, odd: v('Draw') }, { l: 'Deplasman kazanır', m: M.pl, odd: v('Away') }]); }
+        const ou = (line, over) => { for (const b of bets) { if (!/Over\/Under|Goals/i.test(b.name) || /Half|1st|2nd|Team|Corner|Card/i.test(b.name)) continue; for (const z of b.values) { const ln = parseFloat(z.handicap ?? (String(z.value).match(/[\d.]+/) || [])[0]); if (ln === line && /over/i.test(z.value) === over && /over|under/i.test(z.value)) return z.odd; } } };
+        [[0.5, M.o05], [1.5, M.o15], [2.5, M.o25]].forEach(([ln, m]) => grp([{ l: ln + ' Üst', m, odd: ou(ln, true) }, { l: ln + ' Alt', m: 1 - m, odd: ou(ln, false) }]));
+        const bt = bets.find(b => /Both Teams/i.test(b.name) && !/Half/i.test(b.name));
+        if (bt) { const v = k => (bt.values.find(z => z.value === k) || {}).odd; grp([{ l: 'Karşılıklı gol var', m: M.btts, odd: v('Yes') }, { l: 'Karşılıklı gol yok', m: 1 - M.btts, odd: v('No') }]); }
+      }
+      if (!rows.length) { x.innerHTML = '<p class="msg">Model ile karşılaştırılacak market bulunamadı.</p>'; return; }
+      x.innerHTML = '<div class="box"><b>Model ve oran karşılaştırması</b><table><tr><th>Bahis</th><th>Model</th><th>Oran</th><th>Piyasa</th></tr>' +
+        rows.map(r => { const d = r.m - r.mk; return `<tr><td style="text-align:left">${esc(r.l)}</td><td>%${Math.round(r.m * 100)}</td><td>${esc(r.odd)}</td><td class="${d >= 0.05 ? 'best' : ''}">%${Math.round(r.mk * 100)}${d >= 0.05 ? ' ▲' : ''}</td></tr>`; }).join('') +
+        '</table><p class="sub">Piyasa yüzdesi, oranlardan komisyon çıkarılarak hesaplandı. ▲: model, piyasadan en az 5 puan yüksek ihtimal veriyor. Bu bir fırsat garantisi değildir; model kaba bir tahmindir. Önce Analiz için maç detayını açman gerekir.</p></div>';
+    }
+  } catch (e) { x.innerHTML = `<p class="err">Hata: ${esc(e.message)}</p>`; }
+}
+
+/* ---------- Sportmonks ---------- */
+async function smApi(path) {
+  if (!smKey) throw new Error('Sportmonks anahtarı gerekli.');
+  const r = await fetch('https://api.sportmonks.com/v3/football' + path + (path.includes('?') ? '&' : '?') + 'api_token=' + encodeURIComponent(smKey));
+  const j = await r.json();
+  if (j.rate_limit && j.rate_limit.remaining != null) $('#quota').textContent = 'Sportmonks kalan (saatlik): ' + j.rate_limit.remaining;
+  if (!r.ok) throw new Error(j.message || ('Hata ' + r.status));
+  return j;
+}
+const SM_TYPE_ID = { 34: 'Corner Kicks', 42: 'Total Shots', 86: 'Shots on Goal', 41: 'Shots off Goal', 58: 'Blocked Shots', 45: 'Ball Possession', 56: 'Fouls', 51: 'Offsides', 84: 'Yellow Cards', 83: 'Red Cards', 5304: 'expected_goals' };
+const SM_TYPE_RE = [[/shots?_?off/i, 'Shots off Goal'], [/shots?_?on/i, 'Shots on Goal'], [/shots?_?block|^blocked/i, 'Blocked Shots'], [/shots?_?total|total_?shots?/i, 'Total Shots'], [/corner/i, 'Corner Kicks'], [/possession/i, 'Ball Possession'], [/foul/i, 'Fouls'], [/offside/i, 'Offsides'], [/yellow_?cards?$/i, 'Yellow Cards'], [/red_?cards?$/i, 'Red Cards'], [/^(expected_?goals|xg)$/i, 'expected_goals']];
+function smTypeName(s) {
+  const t = s.type && (s.type.developer_name || s.type.name);
+  if (t) { const m = SM_TYPE_RE.find(([re]) => re.test(t)); if (m) return m[1]; }
+  return SM_TYPE_ID[s.type_id] || null;
+}
+function smToAf(x) {
+  const ps = x.participants || [];
+  const hp = ps.find(p => p.meta && p.meta.location === 'home') || ps[0] || {}, ap = ps.find(p => p.meta && p.meta.location === 'away') || ps[1] || {};
+  const cur = (x.scores || []).filter(z => z.description === 'CURRENT');
+  const g = loc => { const z = cur.find(q => q.score && q.score.participant === loc); return z ? z.score.goals : null; };
+  const sn = (x.state && (x.state.developer_name || x.state.short_name)) || '';
+  const short = /FT_PEN/i.test(sn) ? 'PEN' : /^AET$/i.test(sn) ? 'AET' : /1ST_HALF/i.test(sn) ? '1H' : /2ND_HALF/i.test(sn) ? '2H' : /^HT$/i.test(sn) ? 'HT' : sn;
+  const pers = x.periods || [], tick = pers.find(q => q.ticking);
+  const elapsed = tick ? tick.minutes : short === 'HT' ? 45 : Math.max(0, ...pers.map(q => q.minutes || 0));
+  const stats = [hp, ap].map(q => ({ team: { id: q.id }, statistics: [] })), seen = [{}, {}];
+  (x.statistics || []).forEach(z => {
+    const i = z.participant_id === hp.id ? 0 : z.participant_id === ap.id ? 1 : -1, n = smTypeName(z);
+    if (i < 0 || !n || n in seen[i]) return;
+    seen[i][n] = 1; stats[i].statistics.push({ type: n, value: z.data ? z.data.value : null });
+  });
+  const events = (x.events || []).map(e => {
+    const t = e.type_id, goal = [14, 15, 16].includes(t), card = [19, 20, 21].includes(t);
+    if (!goal && !card) return null;
+    const tm = e.participant_id === hp.id ? hp : ap;
+    return { type: goal ? 'Goal' : 'Card', detail: goal ? 'Normal Goal' : t === 19 ? 'Yellow Card' : t === 20 ? 'Red Card' : 'Second Yellow card', team: { id: tm.id, name: tm.name }, player: { name: e.player_name || '?' }, time: { elapsed: e.minute } };
+  }).filter(Boolean);
+  return { src: 'sm', fixture: { id: x.id, date: String(x.starting_at || '').replace(' ', 'T'), status: { short, elapsed } }, league: { name: x.league ? x.league.name : '', country: '' },
+    teams: { home: { id: hp.id, name: hp.name }, away: { id: ap.id, name: ap.name } }, goals: { home: g('home'), away: g('away') },
+    statistics: (x.statistics || []).length ? stats : [], events };
+}
+async function loadSm() {
+  view.innerHTML = '<p class="msg">Sportmonks canlı maçları yükleniyor…</p>';
+  try {
+    const j = await smApi('/livescores/inplay?include=participants;scores;state;periods;league');
+    const list = (j.data || []).map(smToAf);
+    if (!list.length) { view.innerHTML = '<p class="msg">Sportmonks ücretsiz planında (Danimarka Superliga, İskoçya Premiership) şu an canlı maç yok.</p><button class="ghost" onclick="loadSm()">Yenile</button>'; return; }
+    let h = '<button class="ghost" onclick="loadSm()">Yenile</button>';
+    const by = {}; list.forEach(f => (by[f.league.name || 'Lig'] ||= []).push(f));
+    for (const [lg, fs] of Object.entries(by)) h += `<div class="league">${esc(lg)}</div>` + fs.map(card).join('');
+    view.innerHTML = h;
+  } catch (e) { fail(e); }
+}
+async function openSm(id) {
+  view.innerHTML = '<p class="msg">Analiz hazırlanıyor…</p>';
+  try {
+    let j;
+    try { j = await smApi(`/fixtures/${id}?include=participants;scores;state;periods;league;statistics.type;events`); }
+    catch (e) { j = await smApi(`/fixtures/${id}?include=participants;scores;state;periods;league`); }
+    const f = smToAf(j.data);
+    let hs = null;
+    try {
+      const hj = await smApi(`/fixtures/head-to-head/${f.teams.home.id}/${f.teams.away.id}?include=participants;scores;state`);
+      hs = h2hStats((hj.data || []).map(smToAf), f);
+    } catch (e) {}
+    renderDetail(f, null, hs, id, false);
+  } catch (e) { fail(e, true); }
+}
+
+/* ---------- Bugün (football-data.org) ---------- */
+let todayList = [];
+async function loadToday() {
+  view.innerHTML = '<div class="bar"><input id="tq" placeholder="Takım, lig ya da ülke ara…"></div><div id="tl"><p class="msg">Bugünün maçları yükleniyor…</p></div>';
+  $('#tq').oninput = e => renderToday(e.target.value);
+  try {
+    const d = new Date().toLocaleDateString('sv-SE');
+    const tz = Intl.DateTimeFormat().resolvedOptions().timeZone || 'Europe/Istanbul';
+    todayList = await afApi(`/fixtures?date=${d}&timezone=${encodeURIComponent(tz)}`);
+    renderToday('');
+  } catch (e) { $('#tl').innerHTML = `<p class="err">Hata: ${esc(e.message)}</p>`; }
+}
+function renderToday(q) {
+  q = q.trim().toLowerCase();
+  const LIVE = ['1H', 'HT', '2H', 'ET', 'BT', 'P', 'LIVE'], DONE = ['FT', 'AET', 'PEN'];
+  const isF = f => isFav(f.teams.home.name) || isFav(f.teams.away.name);
+  const list = todayList.filter(f => !q || (f.teams.home.name + ' ' + f.teams.away.name + ' ' + f.league.name + ' ' + f.league.country).toLowerCase().includes(q))
+    .sort((a, b) => new Date(a.fixture.date) - new Date(b.fixture.date));
+  if (!list.length) { $('#tl').innerHTML = '<p class="msg">Maç bulunamadı.</p>'; return; }
+  const by = {};
+  list.forEach(f => (by[f.league.country + ' · ' + f.league.name] ||= []).push(f));
+  const keys = Object.keys(by).sort((a, b) => (by[b].some(isF) - by[a].some(isF)) || a.localeCompare(b, 'tr'));
+  let h = `<p class="sub">${list.length} maç · şu an canlı: ${list.filter(f => LIVE.includes(f.fixture.status.short)).length}</p>`;
+  keys.forEach(k => {
+    h += `<div class="league">${esc(k)}</div>` + by[k].map(f => {
+      const st = f.fixture.status.short, sc = `${f.goals.home ?? 0} - ${f.goals.away ?? 0}`;
+      const mid = LIVE.includes(st) ? `${sc}<span class="min">${f.fixture.status.elapsed ?? ''}’</span>`
+        : DONE.includes(st) ? `${sc}<span class="min" style="color:var(--mute)">MS</span>`
+        : (st === 'NS' || st === 'TBD') ? new Date(f.fixture.date).toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' }) : esc(st);
+      return `<button class="m" onclick="openMatch(${f.fixture.id})"><span class="t">${isF(f) ? '★ ' : ''}${esc(f.teams.home.name)}</span><span class="sc">${mid}</span><span class="t">${esc(f.teams.away.name)}</span></button>`;
+    }).join('');
+  });
+  $('#tl').innerHTML = h;
+}
+
+/* ---------- Puan durumu (football-data.org) ---------- */
+const COMPS = { PL: 'Premier League', PD: 'La Liga', SA: 'Serie A', BL1: 'Bundesliga', FL1: 'Ligue 1', CL: 'Şampiyonlar Ligi', DED: 'Eredivisie', PPL: 'Primeira Liga', ELC: 'Championship', BSA: 'Brezilya Serie A' };
+let comp = store.get('comp', 'PL');
+
+async function loadTable() {
+  view.innerHTML = '<div class="bar"><select id="cs">' + Object.entries(COMPS).map(([k, v]) => `<option value="${k}"${k === comp ? ' selected' : ''}>${v}</option>`).join('') + '</select></div><div id="tb"><p class="msg">Yükleniyor…</p></div>';
+  $('#cs').onchange = e => { comp = e.target.value; store.set('comp', comp); fillTable(); };
+  fillTable();
+}
+async function fillTable() {
+  const tb = $('#tb'); tb.innerHTML = '<p class="msg">Yükleniyor…</p>';
+  try {
+    const j = await fdApi(`/competitions/${comp}/standings`);
+    const rows = (j.standings.find(s => s.type === 'TOTAL') || j.standings[0]).table;
+    tb.innerHTML = '<table><tr><th>#</th><th>Takım</th><th>O</th><th>AV</th><th>P</th></tr>' + rows.map(r =>
+      `<tr><td>${r.position}</td><td>${isFav(r.team.name) ? '★ ' : ''}${esc(r.team.shortName || r.team.name)}</td><td>${r.playedGames}</td><td>${r.goalDifference}</td><td><b>${r.points}</b></td></tr>`).join('') + '</table>';
+  } catch (e) { tb.innerHTML = `<p class="err">Hata: ${esc(e.message)}</p>`; }
+}
+
+setTab('live');
+</script>
+</body>
+</html>
